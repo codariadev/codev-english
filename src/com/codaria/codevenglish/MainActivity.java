@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
         aguardandoPermissaoVoz = false;
         aguardandoSistema = false;
         encerrarVoz();
-        if (avisar) estadoVoz("cancelado", "Escuta cancelada. Toca em Falar e comparar quando quiser tentar de novo.");
+        if (avisar) estadoVoz("cancelado", "Escuta cancelada. Toca em Falar a frase quando quiser tentar de novo.");
     }
     private void agendarTimeoutVoz(int sessao, long millis, String mensagem, int codigo) {
         limparTimeoutVoz();
@@ -391,7 +391,7 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-US");
         intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true);
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT,
-                fraseAtual.isEmpty() ? "Fala a frase em inglês" : "Fala: " + fraseAtual);
+                "Fala a frase em inglês");
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);

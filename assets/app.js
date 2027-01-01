@@ -1,6 +1,6 @@
 "use strict";
 const CHAVE = "codev-english-v1";
-const VERSAO_APP = "1.1.0";
+const VERSAO_APP = "1.1.1";
 const REPO_ATUALIZACAO = "codariadev/codev-english";
 let estadoAtualizacao = null;
 const INTERVALOS = [1, 3, 7, 16, 35];
@@ -216,14 +216,14 @@ window.__voiceResult = function(texto){ if (vozControle) vozControle.resultado(t
 window.__voiceError = function(msg, codigo){ if (vozControle) vozControle.erro(msg, codigo); };
 function blocoVoz(container, fraseAlvo, aoEscolher){
   const div = document.createElement("div");
-  div.innerHTML = `<button class="btn" style="background:var(--vermelho);box-shadow:0 5px 0 var(--vermelho-sombra)" id="btn-voz">🎤 Falar e comparar</button>
+  div.className = "voz-acao";
+  div.innerHTML = `<button class="btn sec" id="btn-voz">🎙 Falar a frase</button>
     <div id="voz-status" class="voz-status oculto" role="status" aria-live="polite">
       <div class="voz-status-linha"><span class="voz-ponto" id="voz-ponto"></span><b id="voz-status-texto">Preparando…</b></div>
       <div class="voz-nivel"><i id="voz-nivel-barra"></i></div>
       <p class="voz-parcial oculto" id="voz-parcial"></p>
-      <button class="btn sec oculto" id="btn-voz-cancelar">Cancelar escuta</button>
+      <button class="btn sec oculto" id="btn-voz-cancelar" style="margin-top:10px">Cancelar</button>
     </div>
-    <p class="dica">Toca e abre a <b>tela de fala do Android</b> com a frase. Fala lá, volta sozinho e o app compara palavra por palavra. O áudio não vai para servidor nosso; o serviço de voz do aparelho pode usar a internet dele.</p>
     <div id="voz-resultado"></div><div id="auto-voz"></div>`;
   container.appendChild(div);
   const botao = div.querySelector("#btn-voz");
@@ -241,15 +241,16 @@ function blocoVoz(container, fraseAlvo, aoEscolher){
   function mostrar(estado, mensagem){
     estadoAtual = estado;
     const ativo = ["preparando","ouvindo","processando","permissao"].includes(estado);
-    status.classList.toggle("oculto", estado === "parado");
+    status.classList.toggle("oculto", ["parado","concluido","erro","cancelado"].includes(estado));
     status.dataset.estado = estado;
     statusTexto.textContent = mensagem || estado;
     botao.disabled = ativo;
-    botao.textContent = estado === "preparando" || estado === "permissao" ? "⏳ Abrindo tela de fala…"
-      : estado === "ouvindo" ? "🔴 Ouvindo agora — fala"
+    botao.textContent = estado === "preparando" || estado === "permissao" ? "⏳ Abrindo microfone…"
+      : estado === "ouvindo" ? "🔴 Ouvindo…"
       : estado === "processando" ? "⏳ Comparando…"
-      : estado === "erro" || estado === "cancelado" ? "🎤 Tentar de novo"
-      : "🎤 Falar e comparar";
+      : estado === "erro" || estado === "cancelado" ? "🎙 Tentar de novo"
+      : estado === "concluido" ? "🎙 Falar de novo"
+      : "🎙 Falar a frase";
     cancelar.classList.toggle("oculto", !ativo);
     if (estado !== "ouvindo") nivelBarra.style.width = "0%";
   }
@@ -258,7 +259,7 @@ function blocoVoz(container, fraseAlvo, aoEscolher){
     if (proximo === estadoAtual && estadoAtual !== "parado") return;
     limparWatchdog();
     mostrar("erro", "Não consegui ouvir desta vez.");
-    resultado.innerHTML = `<div class="aviso">${esc(mensagemErroVoz(codigo, mensagem))}<br><b>Sem perder o exercício:</b> tenta de novo ou fala em voz alta e marca como saiu.</div>`;
+    resultado.innerHTML = `<div class="aviso" style="margin:0">${esc(mensagemErroVoz(codigo, mensagem))}</div>`;
     autoAvaliacao(auto, aoEscolher);
   }
   const controle = {
@@ -297,25 +298,21 @@ function blocoVoz(container, fraseAlvo, aoEscolher){
       S.frasesFaladas++; salvar();
       const pct = Math.round(c.nota * 100);
       const chips = c.detalhes.map(d => `<span class="chip-palavra ${d.tipo}" title="${d.ouvido ? "ouvi: " + esc(d.ouvido) : "não ouvi"}">${esc(d.palavra)}${d.tipo === "quase" && d.ouvido ? " ≈ " + esc(d.ouvido) : ""}</span>`).join(" ");
-      const veredito = c.aprovado ? "Passou ✓ A estrutura saiu — é isso que conta."
-        : "Ainda não bateu o suficiente. Sem culpa: o reconhecedor troca som; tenta de novo ou marca Saiu se tu falaste certo.";
-      resultado.innerHTML = `<div class="cartao" style="margin:12px 0"><p class="kicker">Ouvi perto disso</p>
-        <p class="frase" style="font-size:21px">“${esc(c.texto)}”</p>
-        <p class="dica">Frase alvo: <b>${esc(fraseAlvo)}</b></p>
-        <p>${chips}</p>
-        <p class="dica"><span class="legenda certa">■ certa</span> <span class="legenda quase">■ quase certa (som parecido)</span> <span class="legenda faltou">■ não ouvi</span></p>
-        <p class="dica"><b>${pct}%</b> · passa com 75%${c.quase.length ? " · quase: " + esc(c.quase.join(", ")) : ""}${c.faltantes.length ? " · não ouvi: " + esc(c.faltantes.join(", ")) : ""}${c.diferentes.length ? " · a mais: " + esc(c.diferentes.join(", ")) : ""}</p>
-        <p class="dica"><b>${veredito}</b></p>
-        <p class="dica">Vale estrutura e palavras, não pronúncia perfeita.${c.totalAlternativas > 1 ? " Escolhi, entre " + c.totalAlternativas + " alternativas do reconhecedor, a que melhor casou." : ""}</p>
-        ${c.aprovado
-          ? `<button class="btn" id="voz-seguir">Seguir</button>`
-          : `<button class="btn" id="voz-tentar">🎤 Tentar de novo</button>
-             <button class="btn sec" id="voz-manual" style="margin-top:10px">Falei certo — marcar Saiu e seguir</button>`}
+      const veredito = c.aprovado ? (c.nota >= 0.9 ? ["saiu", "✓ Saiu"] : ["quase", "✓ Quase — passou"]) : ["travou", "Ainda não bateu"];
+      document.querySelectorAll("#ex .ex-antes").forEach(el => el.classList.add("oculto"));
+      resultado.innerHTML = `<div class="voz-resultado-compacto">
+        <div class="voz-veredito ${veredito[0]}">${veredito[1]} · ${pct}%</div>
+        <p class="voz-ouvido">Ouvi perto disso: “${esc(c.texto)}”</p>
+        <div><p class="dica">Frase certa</p><p class="voz-certa">${esc(fraseAlvo)}</p></div>
+        <p style="margin:0">${chips}</p>
+        <button class="btn ouvir" id="voz-ouvir-certa">▶ Ouvir a certa</button>
+        ${c.aprovado ? "" : `<button class="btn sec" id="voz-manual">Falei certo — marcar Saiu</button>
+        <p class="dica">Sem culpa: o reconhecedor troca som. Tenta de novo no botão acima ou marca Saiu.</p>`}
         </div>`;
+      resultado.querySelector("#voz-ouvir-certa").addEventListener("click", () => falar(fraseAlvo, 1));
       if (c.aprovado) {
-        resultado.querySelector("#voz-seguir").addEventListener("click", () => aoEscolher(c.nota >= 0.9 ? 12 : 10, true));
+        aoEscolher(c.nota >= 0.9 ? 12 : 10, true);
       } else {
-        resultado.querySelector("#voz-tentar").addEventListener("click", () => { mostrar("parado", ""); botao.click(); });
         resultado.querySelector("#voz-manual").addEventListener("click", () => aoEscolher(10, true));
       }
     },
@@ -347,6 +344,7 @@ function blocoVoz(container, fraseAlvo, aoEscolher){
     if (reduzirVoz(estadoAtual, "iniciar") === estadoAtual && estadoAtual !== "parado") return;
     resultado.innerHTML = "";
     auto.innerHTML = "";
+    document.querySelectorAll("#ex .ex-antes").forEach(el => el.classList.remove("oculto"));
     parcialEl.textContent = "";
     parcialEl.classList.add("oculto");
     mostrar("preparando", "Abrindo a tela de fala do Android… fala a frase lá e volta para comparar.");
@@ -663,10 +661,20 @@ function telaPlacar(){
   });
 }
 
-function avancar(pontos, acerto){
-  sessao.xp += pontos; sessao.total++; if (acerto) sessao.acertos++;
+function responder(pontos, acerto){
+  if (!sessao || sessao.pendente) return false;
+  sessao.pendente = { pontos, acerto: !!acerto };
+  const btn = document.getElementById("btn-continuar");
+  if (btn) btn.disabled = false;
+  return true;
+}
+function avancar(){
+  if (!sessao || !sessao.pendente) return;
+  const pendente = sessao.pendente;
+  sessao.pendente = null;
+  sessao.xp += pendente.pontos; sessao.total++; if (pendente.acerto) sessao.acertos++;
   sessao.i++;
-  if (sessao.i >= sessao.ex.length) finalizarSessao(); else { render(); window.scrollTo(0,0); }
+  if (sessao.i >= sessao.ex.length) finalizarSessao(); else render();
 }
 function finalizarSessao(){
   const nota = sessao.total ? sessao.acertos / sessao.total : 0;
@@ -678,16 +686,16 @@ function finalizarSessao(){
     primeira = concluirLicao(sessao.u, sessao.l, sessao.xp, nota);
   }
   const minutos = Math.max(1, Math.round((Date.now()-sessao.inicio)/60000));
-  app.innerHTML = `<div class="cartao resultado">${mascote()}<p class="kicker">${sessao.revisao ? "Revisão feita" : "Lição feita"}</p>
+  app.innerHTML = `<div class="resultado-final"><div class="cartao resultado">${mascote()}<p class="kicker">${sessao.revisao ? "Revisão feita" : "Lição feita"}</p>
     <div class="grande">+${primeira || sessao.revisao ? sessao.xp : Math.round(sessao.xp/3)} XP</div>
     <p class="dica">${sessao.acertos} de ${sessao.total} saíram bem · ${minutos} min · sequência de ${sequencia()} dia(s)</p>
     <p class="dica">${nota >= 0.85 ? "Estrutura quase automática. Revisão espaçada daqui para frente." : nota >= 0.55 ? "Bom. A revisão volta em poucos dias para firmar." : "Travou mais do que saiu. Revisão volta amanhã, curta e direta."}</p>
-    <button class="btn" id="btn-voltar">Voltar para a trilha</button></div>`;
+    <button class="btn" id="btn-voltar">Voltar para a trilha</button></div></div>`;
   document.getElementById("btn-voltar").addEventListener("click", () => { sessao = null; tela = "trilha"; render(); window.scrollTo(0,0); });
   marcarNav();
 }
 function autoAvaliacao(container, aoEscolher){
-  container.innerHTML = `<p class="dica">Falou em voz alta? Como saiu?</p><div class="auto">
+  container.innerHTML = `<p class="dica" style="margin:0 0 8px">Fala em voz alta. Como saiu?</p><div class="auto">
     <button class="travou" data-v="0">Travou</button><button class="quase" data-v="0.5">Quase</button><button class="saiu" data-v="1">Saiu</button></div>`;
   container.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     S.frasesFaladas++; salvar();
@@ -697,59 +705,61 @@ function autoAvaliacao(container, aoEscolher){
 }
 function telaLicao(){
   const ex = sessao.ex[sessao.i];
+  sessao.pendente = null;
   const pct = Math.round(sessao.i / sessao.ex.length * 100);
-  const cab = `<div class="licao-topo">
+  const nivel = UNIDADES[sessao.u].nivel;
+  app.innerHTML = `<div class="licao-topo">
     <button class="btn-sair" id="btn-sair" aria-label="Sair da lição">✕</button>
     <div class="barra"><i style="width:${pct}%"></i></div>
-    <b style="color:#e0a800">⚡ ${sessao.xp}</b></div>
-    <p class="licao-meta">Nível ${esc(UNIDADES[sessao.u].nivel)} · ${esc(UNIDADES[sessao.u].titulo)} · ${sessao.revisao ? "Revisão misturada" : esc(UNIDADES[sessao.u].licoes[sessao.l].nome)} · ${sessao.i+1} de ${sessao.ex.length}</p>`;
-  app.innerHTML = cab + `<div class="cartao" id="ex"></div>`;
+    <b style="color:#e0a800">⚡${S.xp + sessao.xp}</b></div>
+    <p class="licao-meta">${esc(nivel)} · ${sessao.i+1} de ${sessao.ex.length}</p>
+    <div class="licao-corpo"><div class="cartao" id="ex"></div></div>
+    <div class="licao-rodape"><button class="btn" id="btn-continuar" disabled>Continuar</button></div>`;
   document.getElementById("btn-sair").addEventListener("click", () => { sessao = null; tela = "trilha"; render(); });
+  document.getElementById("btn-continuar").addEventListener("click", avancar);
   const c = document.getElementById("ex");
   if (ex.tipo === "ouvir") {
-    c.innerHTML = `<p class="kicker">Ouça e repita junto</p><p class="frase">${esc(ex.frase)}</p><p class="dica">${esc(ex.dica)}</p>
-      <div class="linha-botoes"><button class="btn ouvir" id="ouvir">▶ Ouvir</button><button class="btn sec" id="lento">0,75x</button></div><div id="auto"></div>`;
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker ex-antes">Ouça e repita</p><p class="frase ex-antes">${esc(ex.frase)}</p><p class="dica ex-antes">${esc(ex.dica)}</p>
+      <div class="linha-botoes ex-antes"><button class="btn ouvir" id="ouvir">▶ Ouvir</button><button class="btn sec" id="lento">0,75x</button></div><div id="auto"></div></div>`;
     document.getElementById("ouvir").addEventListener("click", () => falar(ex.frase, 1));
     document.getElementById("lento").addEventListener("click", () => falar(ex.frase, 0.75));
-    blocoVoz(document.getElementById("auto"), ex.frase, avancar);
+    blocoVoz(document.getElementById("auto"), ex.frase, responder);
   } else if (ex.tipo === "transforma") {
-    c.innerHTML = `<p class="kicker">Transforma falando</p><p class="frase">${esc(ex.de)}</p>
-      <p class="dica"><b>${esc(ex.ordem)}</b>. Fala a frase inteira, sem ler a resposta.</p>
-      <button class="btn ouvir" id="ouvir">▶ Ouvir a base</button>
-      <button class="btn sec" id="revelar">Já falei, mostra</button><div id="resposta"></div>`;
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker ex-antes">Transforma falando</p><p class="frase ex-antes">${esc(ex.de)}</p>
+      <p class="dica ex-antes"><b>${esc(ex.ordem)}</b>. Fala a frase inteira.</p>
+      <button class="btn ouvir ex-antes" id="ouvir">▶ Ouvir a base</button><div id="auto"></div></div>`;
     document.getElementById("ouvir").addEventListener("click", () => falar(ex.de, 1));
-    document.getElementById("revelar").addEventListener("click", () => {
-      const r = document.getElementById("resposta");
-      r.innerHTML = `<p class="frase">${esc(ex.para)}</p><button class="btn ouvir" id="ouvir2">▶ Ouvir a resposta</button><div id="auto"></div>`;
-      document.getElementById("ouvir2").addEventListener("click", () => falar(ex.para, 1));
-      blocoVoz(document.getElementById("auto"), ex.para, avancar);
-    });
+    blocoVoz(document.getElementById("auto"), ex.para, responder);
   } else if (ex.tipo === "blocos") {
     const palavras = ex.frase.replace(/[.?]$/,"").split(" ");
     const embaralhadas = palavras.map((p,i)=>({p,i})).sort((a,b)=>((a.i*7)%5)-((b.i*7)%5) || a.i-b.i);
     let montadas = [];
-    c.innerHTML = `<p class="kicker">Monta a frase</p><p class="dica">${esc(ex.dica)}</p>
+    let conferido = false;
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker">Monta a frase</p><p class="dica">${esc(ex.dica)}</p>
       <div class="montada" id="montada"></div><div class="blocos" id="blocos"></div>
       <p class="feedback" id="fb"></p>
-      <div class="linha-botoes"><button class="btn sec" id="apagar-ultima">⌫ Apagar palavra</button><button class="btn" id="conferir">Conferir</button></div>
-      <button class="btn sec" id="limpar-tudo" style="min-height:44px;font-size:13px">Limpar tudo</button>
-      <p class="dica">Apagar palavra tira só a última. Tocar numa palavra montada tira só ela.</p>`;
+      <div class="linha-botoes"><button class="btn sec" id="apagar-ultima">⌫ Apagar palavra</button><button class="btn sec" id="limpar-tudo">Limpar</button></div>
+      <button class="btn" id="conferir">Conferir</button></div>`;
     const areaB = document.getElementById("blocos"), areaM = document.getElementById("montada");
     function desenhar(){
       areaM.innerHTML = "";
       montadas.forEach((m, idx) => {
         const chip = document.createElement("button");
-        chip.className = "bloco montado-chip"; chip.textContent = m.p;
+        chip.className = "bloco montado-chip"; chip.textContent = m.p; chip.disabled = conferido;
         chip.setAttribute("aria-label", "Tirar a palavra " + m.p);
         chip.addEventListener("click", () => { montadas.splice(idx, 1); desenhar(); });
         areaM.appendChild(chip);
       });
-      document.getElementById("apagar-ultima").disabled = montadas.length === 0;
+      document.getElementById("apagar-ultima").disabled = conferido || montadas.length === 0;
+      document.getElementById("limpar-tudo").disabled = conferido || montadas.length === 0;
       areaB.innerHTML = "";
       embaralhadas.forEach(item => {
         const b = document.createElement("button");
         b.className = "bloco" + (montadas.includes(item) ? " usado" : "");
-        b.textContent = item.p; b.disabled = montadas.includes(item);
+        b.textContent = item.p; b.disabled = conferido || montadas.includes(item);
         b.addEventListener("click", () => { montadas.push(item); desenhar(); });
         areaB.appendChild(b);
       });
@@ -757,17 +767,23 @@ function telaLicao(){
     desenhar();
     document.getElementById("apagar-ultima").addEventListener("click", () => { montadas.pop(); desenhar(); });
     document.getElementById("limpar-tudo").addEventListener("click", () => { montadas = []; desenhar(); });
-    document.getElementById("conferir").addEventListener("click", () => {
+    document.getElementById("conferir").addEventListener("click", (ev) => {
+      if (conferido) return;
+      conferido = true;
       const certa = montadas.map(m=>m.p).join(" ") === palavras.join(" ");
       const fb = document.getElementById("fb");
       fb.className = "feedback " + (certa ? "ok" : "mal");
-      fb.textContent = certa ? "Isso. Fala a frase inteira em voz alta." : "Ainda não: " + ex.frase;
+      fb.textContent = certa ? "✓ Isso. Fala a frase inteira em voz alta." : "Frase certa: " + ex.frase;
+      ev.target.disabled = true;
+      desenhar();
       falar(ex.frase, 1);
-      setTimeout(() => avancar(certa ? 10 : 3, certa), 1400);
+      responder(certa ? 10 : 3, certa);
     });
   } else if (ex.tipo === "lacuna") {
     const L = ex.lacuna;
-    c.innerHTML = `<p class="kicker">Completa falando</p><p class="frase">${esc(L.antes)} ___ ${esc(L.depois)}</p><div id="ops"></div><p class="feedback" id="fb"></p>`;
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker">Completa falando</p><p class="frase">${esc(L.antes)} ___ ${esc(L.depois)}</p>
+      <div id="ops" style="display:flex;flex-direction:column;gap:10px"></div><p class="feedback" id="fb"></p></div>`;
     const ops = document.getElementById("ops");
     L.opcoes.forEach(op => {
       const b = document.createElement("button");
@@ -777,33 +793,39 @@ function telaLicao(){
         b.classList.add(certa ? "certa" : "errada");
         ops.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.textContent === L.certa) x.classList.add("certa"); });
         const frase = (L.antes + " " + L.certa + " " + L.depois).replace(" .",".");
-        document.getElementById("fb").textContent = frase;
+        const fb = document.getElementById("fb");
+        fb.className = "feedback " + (certa ? "ok" : "mal");
+        fb.textContent = (certa ? "✓ " : "Frase certa: ") + frase;
         falar(frase, 1);
-        setTimeout(() => avancar(certa ? 10 : 3, certa), 1400);
+        responder(certa ? 10 : 3, certa);
       });
       ops.appendChild(b);
     });
   } else if (ex.tipo === "produz") {
-    c.innerHTML = `<p class="kicker">Tua frase, teu trabalho</p><p class="frase" style="font-size:21px">${esc(ex.ordem)}</p>
-      <p class="dica">Fala primeiro. Depois escreve aqui do jeito que saiu.</p>
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker">Tua frase, teu trabalho</p><p class="frase" style="font-size:21px">${esc(ex.ordem)}</p>
+      <p class="dica">Fala primeiro. Depois escreve do jeito que saiu.</p>
       <textarea id="texto" placeholder="I need to..." autocomplete="off"></textarea>
-      <p class="feedback" id="fb"></p><button class="btn" id="conferir">Conferir e seguir</button>`;
-    document.getElementById("conferir").addEventListener("click", () => {
+      <p class="feedback" id="fb"></p><button class="btn" id="conferir">Conferir</button></div>`;
+    document.getElementById("conferir").addEventListener("click", (ev) => {
       const texto = document.getElementById("texto").value.trim();
       const palavras = texto.split(/\s+/).filter(Boolean).length;
       const fb = document.getElementById("fb");
-      if (palavras < 4) { fb.className = "feedback mal"; fb.textContent = "Frase curta demais. Fala a frase inteira, com o miolo do teu trabalho."; return; }
+      if (palavras < 4) { fb.className = "feedback mal"; fb.textContent = "Frase curta demais. Fala a frase inteira."; return; }
       S.frasesFaladas++; salvar();
       falar(texto, 1);
-      fb.className = "feedback ok"; fb.textContent = "Boa. Repete uma vez, mais rápido.";
-      setTimeout(() => avancar(12, true), 1600);
+      fb.className = "feedback ok"; fb.textContent = "✓ Boa. Repete uma vez, mais rápido.";
+      ev.target.disabled = true;
+      document.getElementById("texto").disabled = true;
+      responder(12, true);
     });
   } else if (ex.tipo === "ritmo") {
     let idx = 0, saiu = 0, comeco = null, timer = null;
-    c.innerHTML = `<p class="kicker">Ritmo: fala sem travar</p>
-      <p class="dica">Cada frase em voz alta, inteira. Marca Saiu ou Travou e segue. Sem voltar.</p>
+    c.innerHTML = `<div class="ex-conteudo">
+      <p class="kicker">Ritmo: fala sem travar</p>
+      <p class="dica">Cada frase em voz alta, inteira. Marca e segue.</p>
       <div class="cronometro" id="tempo">0,0s</div><p class="frase" id="frase-ritmo"></p>
-      <button class="btn" id="comecar">Começar</button><div id="auto"></div>`;
+      <button class="btn" id="comecar">Começar</button><div id="auto"></div></div>`;
     const fraseEl = document.getElementById("frase-ritmo"), tempoEl = document.getElementById("tempo");
     function mostrar(){ fraseEl.textContent = idx < ex.frases.length ? ex.frases[idx] : ""; }
     document.getElementById("comecar").addEventListener("click", (ev) => {
@@ -822,8 +844,8 @@ function telaLicao(){
           if (ritmo > S.melhorRitmo) S.melhorRitmo = ritmo;
           salvar();
           fraseEl.textContent = saiu + " de " + ex.frases.length + " sem travar · " + ritmo + " frases/min";
-          auto.innerHTML = `<button class="btn" id="r-fim">Fechar lição</button>`;
-          document.getElementById("r-fim").addEventListener("click", () => avancar(saiu * 3, saiu >= ex.frases.length/2));
+          auto.innerHTML = "";
+          responder(saiu * 3, saiu >= ex.frases.length/2);
         } else mostrar();
       };
       document.getElementById("r-travou").addEventListener("click", () => marcar(false));
@@ -832,6 +854,7 @@ function telaLicao(){
   }
 }
 function render(){
+  document.body.classList.toggle("em-licao", tela === "licao" && !!sessao);
   marcarNav();
   if (tela === "licao" && sessao) telaLicao();
   else if (tela === "revisao") telaRevisao();
@@ -910,6 +933,19 @@ if (params.get("teste") === "1") {
   ok("atualizacao-nova", relNova.tipo === "nova" && relNova.versao === "1.1.0" && relNova.urlApk.endsWith(".apk") && relNova.notas.includes("Temporada 2"));
   ok("atualizacao-sem", interpretarRelease({tag_name:"v1.1.0", assets:[]}, "1.1.0").tipo === "sem");
   ok("atualizacao-sem-apk", interpretarRelease({tag_name:"v1.1.0", assets:[]}, "1.0.6").tipo === "erro");
+  iniciarLicao(0, 0);
+  const continuarAntes = document.getElementById("btn-continuar");
+  ok("licao-continuar-travado-antes", !!continuarAntes && continuarAntes.disabled && !document.body.classList.contains("em-licao") === false);
+  ok("licao-sem-nav", document.body.classList.contains("em-licao"));
+  ok("licao-sem-ja-falei", !document.body.textContent.includes("Já falei"));
+  sessao.i = sessao.ex.findIndex(e => e.tipo === "transforma"); render();
+  ok("transforma-falar-a-frase", document.body.textContent.includes("Falar a frase") && !document.body.textContent.includes("Já falei"));
+  ok("responder-libera-continuar", responder(10, true) === true && !document.getElementById("btn-continuar").disabled);
+  ok("responder-duplo-ignorado", responder(10, true) === false);
+  const iAntesAvanco = sessao.i;
+  avancar();
+  ok("avancar-consome-pendente", sessao.i === iAntesAvanco + 1 && document.getElementById("btn-continuar").disabled);
+  sessao = null; tela = "trilha"; document.body.classList.remove("em-licao");
   document.title = resultados.every(r => r.startsWith("PASS")) ? "TESTE-OK" : "TESTE-FALHOU";
   app.innerHTML = "<pre id='resultado-teste'>" + resultados.join("\n") + "</pre>";
   Promise.all([
@@ -929,6 +965,12 @@ if (params.get("teste") === "1") {
   if (vozControle) vozControle.simular(params.get("tela").replace("voz-", ""));
 } else if (params.get("tela") === "licao") {
   iniciarLicao(0, 0);
+} else if ((params.get("tela") || "").startsWith("ex-")) {
+  iniciarLicao(Math.min(UNIDADES.length-1, Math.max(0, parseInt(params.get("u") || "0", 10) || 0)), Math.min(2, Math.max(0, parseInt(params.get("l") || "0", 10) || 0)));
+  const tipo = params.get("tela").slice(3);
+  sessao.i = Math.max(0, sessao.ex.findIndex(e => e.tipo === tipo));
+  render();
+  if (params.get("voz") && vozControle) vozControle.simular(params.get("voz"));
 } else if (params.get("tela") === "blocos") {
   iniciarLicao(0, 0); sessao.i = sessao.ex.findIndex(e => e.tipo === "blocos"); render();
  } else if (params.get("tela") === "atualizacao") {

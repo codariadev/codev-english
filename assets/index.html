@@ -150,6 +150,57 @@ textarea:focus{outline:3px solid #b8e6fb;border-color:var(--azul)}
 .temporada .registro{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:800;color:#792D8E}
 .temporada.informal .registro{color:#9a6a00}
 .nivel-unidade{display:inline-block;background:rgba(255,255,255,.24);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;margin-top:7px}
+body.em-licao{height:100dvh;overflow:hidden;padding-bottom:calc(var(--safe-bottom) + 12px)}
+body.em-licao .nav{display:none}
+body.em-licao #app{height:100%;display:flex;flex-direction:column}
+.licao-meta{margin:8px 2px 0;font-size:12px}
+.licao-corpo{flex:1;min-height:0;display:flex;margin-top:10px}
+.licao-corpo .cartao{flex:1;min-height:0;margin:0;padding:16px;display:flex;flex-direction:column;overflow:hidden}
+.ex-conteudo{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.ex-conteudo .kicker{margin:0}
+.ex-conteudo .frase{margin:0;font-size:25px}
+.ex-conteudo .dica{margin:0;font-size:14px;line-height:1.4}
+.ex-conteudo .btn{margin:0;min-height:52px}
+.ex-conteudo .feedback{margin:0;min-height:0}
+.licao-rodape{flex:0 0 auto;padding-top:12px}
+.licao-rodape .btn{margin:0;min-height:56px}
+.voz-acao{display:flex;flex-direction:column;gap:10px}
+.voz-acao .btn{margin:0}
+.voz-resultado-compacto{display:flex;flex-direction:column;gap:8px}
+.voz-veredito{font-size:20px;font-weight:900}
+.voz-veredito.saiu{color:var(--verde-sombra)}
+.voz-veredito.quase{color:#b07d00}
+.voz-veredito.travou{color:var(--vermelho-sombra)}
+.voz-certa{font-size:20px;font-weight:800;line-height:1.3}
+.voz-ouvido{font-size:14px;color:var(--cinza);font-weight:600;line-height:1.4}
+.ex-conteudo .voz-status{margin:0;padding:12px}
+.ex-conteudo .auto{margin-top:0}
+.ex-conteudo .auto button{min-height:52px}
+.ex-conteudo .montada{min-height:52px;padding:6px 2px}
+.ex-conteudo .blocos{margin:4px 0;min-height:0;gap:8px}
+.ex-conteudo .bloco{min-height:46px;padding:8px 13px;font-size:16px}
+.ex-conteudo .opcao{min-height:52px;margin:0;padding:11px 14px;font-size:17px}
+.ex-conteudo textarea{min-height:76px;font-size:17px;padding:12px}
+.ex-conteudo .cronometro{font-size:38px;margin:0}
+.ex-conteudo .aviso{font-size:13px;padding:10px 12px;line-height:1.4}
+.resultado-final{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+@media (max-height:700px){
+  .ex-conteudo{gap:8px}
+  .ex-conteudo .frase{font-size:21px}
+  .ex-conteudo .dica{font-size:13px}
+  .ex-conteudo .btn{min-height:46px;padding:10px 14px;font-size:15px}
+  .licao-rodape .btn{min-height:50px}
+  .btn-sair{width:40px;height:40px}
+  .barra{height:15px}
+  .licao-corpo .cartao{padding:13px}
+  .ex-conteudo .bloco{min-height:42px;font-size:15px;padding:7px 11px}
+  .ex-conteudo .montada{min-height:44px}
+  .ex-conteudo .opcao{min-height:46px;font-size:16px}
+  .ex-conteudo textarea{min-height:60px}
+  .ex-conteudo .cronometro{font-size:30px}
+  .voz-certa{font-size:18px}
+  .chip-palavra{font-size:13px;padding:4px 8px}
+}
 </style>
 </head>
 <body>

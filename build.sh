@@ -10,7 +10,7 @@ cd $P
 rm -rf build && mkdir -p build/classes build/dex build/res-compiled
 if [ ! -f res/drawable/icon.png ] && [ -f icon.png.b64 ]; then base64 -d icon.png.b64 > res/drawable/icon.png; fi
 $BT/aapt2 compile --dir res -o build/res-compiled
-$BT/aapt2 link -o build/unsigned.apk -I $AJAR --manifest AndroidManifest.xml -A assets --version-code 8 --version-name 1.1.0 build/res-compiled/*.flat
+$BT/aapt2 link -o build/unsigned.apk -I $AJAR --manifest AndroidManifest.xml -A assets --version-code 9 --version-name 1.1.1 build/res-compiled/*.flat
 javac -source 17 -target 17 -cp $AJAR -d build/classes src/com/codaria/codevenglish/*.java
 $BT/d8 --lib $AJAR --output build/dex build/classes/com/codaria/codevenglish/*.class
 cp build/unsigned.apk build/with-dex.apk
@@ -24,7 +24,7 @@ if [ ! -f codev-english.keystore ]; then
 fi
 PW=$(cat .keystore-senha)
 mkdir -p $HOME/workspace/your_files/codev-english
-OUT=$HOME/workspace/your_files/codev-english/codev-english-1.1.0.apk
+OUT=$HOME/workspace/your_files/codev-english/codev-english-1.1.1.apk
 $BT/apksigner sign --ks codev-english.keystore --ks-pass pass:$PW --key-pass pass:$PW --ks-key-alias codevenglish --out $OUT build/aligned.apk
 $BT/apksigner verify --verbose --print-certs $OUT > build/verificacao.txt && head -8 build/verificacao.txt
 $BT/aapt2 dump badging $OUT > build/badging.txt && head -5 build/badging.txt
