@@ -1,0 +1,9 @@
+*.keystore
+.keystore-senha
+build/
+*.apk
+*.idsig
+codev-english-progresso.json
+*backup*.json
+.env
+.env.*
