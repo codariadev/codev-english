@@ -1,0 +1,42 @@
+name: Publicar Release do APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "releases/*.apk.b64"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar APKs ainda sem Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for b64 in releases/*.apk.b64; do
+            apk="${b64%.b64}"
+            nome="$(basename "$apk")"
+            versao="$(echo "$nome" | sed -E 's/^codev-english-([0-9]+\.[0-9]+\.[0-9]+)\.apk$/\1/')"
+            if [ "$versao" = "$nome" ]; then
+              echo "Nome fora do padrão, pulando: $nome"
+              continue
+            fi
+            tag="v$versao"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release $tag já existe, pulando."
+              continue
+            fi
+            base64 -d "$b64" > "$apk"
+            notas="Codev English $versao. Instala por cima da versão anterior, sem desinstalar, e mantém o progresso. A partir da 1.0.6, futuras atualizações chegam pelo botão Procurar atualização no Placar do app."
+            if [ -f "releases/$tag.md" ]; then notas="$(cat "releases/$tag.md")"; fi
+            gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --title "Codev English $versao" --notes "$notas"
+            echo "Release $tag publicada com $nome."
+          done
